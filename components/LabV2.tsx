@@ -6,6 +6,7 @@ import {STRATEGIES} from '@/lib/rules';
 import type {RadarReport} from '@/lib/advisor';
 import {budgetScenario,PortfolioCoverage,BudgetScenario} from '@/lib/v2-coverage';
 import {PredictionSnapshot,snapshotOutcome} from '@/lib/v2-snapshots';
+import MegaViradaPool from './MegaViradaPool';
 
 const storeKey='lottomind.lab.v2.snapshots';
 const brl=(x:number)=>x.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -19,7 +20,7 @@ function ProbabilityCard({label,value,limit}:{label:string;value:number|null;lim
   return <div className="rounded-xl border border-emerald-300/15 bg-[#102b1e] p-4"><div className="text-xs text-slate-300">{label}</div><div className="font-bold text-lg text-emerald-200 mt-2">{value!==null?percent(value):limit!==undefined?`Até ${percent(limit)}`:'Não calculado'}</div><p className="text-xs muted mt-1">{value!==null?asOdds(value):'Teto teórico; não é probabilidade conjunta exata'}</p></div>
 }
 function TicketBalls({numbers}:{numbers:number[]}){return <div className="flex gap-1.5 flex-wrap">{numbers.map((n,i)=><span key={`${i}-${n}`} className="numberball tiny">{two(n)}</span>)}</div>}
-export default function LabV2({lottery,refresh}:{lottery:LotteryKey;refresh:number}){
+export default function LabV2({lottery,refresh,onSavePool}:{lottery:LotteryKey;refresh:number;onSavePool?:(entry:{name:string;tickets:Ticket[];cost:number;focus:string;format:string;contest:number|null})=>void}){
   const [data,setData]=useState<HistoryPayload|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
   const [budget,setBudget]=useState(300),[participants,setParticipants]=useState(6);
   const [strategy,setStrategy]=useState<Strategy>('diversity'),[goal,setGoal]=useState<DiversityGoal>('quadra');
@@ -67,6 +68,7 @@ export default function LabV2({lottery,refresh}:{lottery:LotteryKey;refresh:numb
     {data?.history&&(!data.history.completeScan||data.history.missing>0)&&<div className="note warning-note text-xs mt-3">Base parcial: {data.history.count} concursos, {data.history.missing} lacunas internas. O cálculo não assume concursos ausentes e não garante histórico desde o concurso 1.</div>}
     {data?.error&&<div className="note warning-note text-xs mt-3">Fonte: {data.error}</div>}</div>
     {error&&<div className="note warning-note flex items-center gap-2"><AlertTriangle size={16}/>{error}</div>}
+    {lottery==='megasena'&&<MegaViradaPool onSaveSet={onSavePool}/>}
     {lottery!=='megasena'&&<div className="note">O Radar de dezenas desta modalidade está disponível abaixo. A auditoria exata conjunta de quadra/quina/Sena e o simulador de bolão implementados nesta versão são específicos da Mega-Sena. Selecione Mega-Sena no topo para usá-los.</div>}
     {lottery==='megasena'&&<div className="glass card"><div className="flex items-start gap-3"><Wallet className="text-amber-200 shrink-0"/><div><h3 className="text-xl font-bold">Simulador de orçamento e bolão</h3><p className="muted text-sm mt-1">Qualquer valor até R$ 1 milhão; custo por participante e chance exata da Sena. As faixas secundárias dependem dos jogos gerados.</p></div></div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5"><label className="text-sm">Orçamento total (R$)<input className="field mt-2 w-full" type="number" min="0" max="1000000" step="6" value={budget} onChange={e=>setBudget(Number(e.target.value))}/></label><label className="text-sm">Participantes / cotas simuladas<input className="field mt-2 w-full" type="number" min="1" max="1000" value={participants} onChange={e=>setParticipants(Number(e.target.value))}/></label><label className="text-sm">Foco do conjunto<select className="field mt-2 w-full" value={goal} onChange={e=>setGoal(e.target.value as DiversityGoal)}><option value="quadra">Quadra ou melhor</option><option value="quina">Quina ou melhor</option><option value="sena">Sena</option></select></label></div>

@@ -78,7 +78,7 @@ function doDraw(awards:Award[],rule:LotteryRule,ticket:Ticket,result:number[],dr
 /** Faz verificação por concurso específico, sem inferir pagamento quando a fonte não trouxe rateios. */
 export function checkTickets(draw:Draw,tickets:Ticket[]):CheckReport{
   const rule=RULES[draw.lottery];
-  if(!tickets.length||tickets.length>100)throw Error('Informe entre 1 e 100 jogos.');
+  if(!tickets.length||tickets.length>500)throw Error('Informe entre 1 e 500 jogos salvos para conferência.');
   if(draw.numbers.length!==rule.draw)throw Error('Resultado incompleto: quantidade de dezenas inválida.');
   if(rule.id==='duplasena'&&(!draw.secondNumbers||draw.secondNumbers.length!==rule.draw))throw Error('Resultado da Dupla Sena sem os dois sorteios.');
   const entries=tickets.map((ticket,i):CheckedTicket=>{

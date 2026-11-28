@@ -1,3 +1,31 @@
+# LottoMind AI 2.3 — Modo Automático Científico
+
+**Novo:** certificação de cobertura ótima para 1–10 apostas simples, comparação matemática automática entre seis métodos para conjuntos maiores, presets semanais e familiares, seleção do objetivo Quadra/Quina/Sena, chances exatas de carteiras de até 500 sextetos e registro de concurso opcional para conferência.
+
+Leia [o relatório matemático](docs/RELATORIO_CIENTIFICO_2_3.md) e [o guia de atualização](ATUALIZAR_GITHUB.md).
+
+**Atenção:** nenhuma IA, frequência, numerologia ou fechamento torna uma combinação individual mais provável em sorteios independentes. O projeto não executa apostas e não garante premiação. O histórico do Neon não foi modificado.
+
+---
+
+# LottoMind AI 2.2 — Pesquisa Combinatória e Bolões
+
+**Nova versão implementada:** 2 modos de pesquisa combinatória por busca local/recozimento simulado, comparados com 4 estratégias anteriores com cálculo exato de chances conjuntas de quadra+, quina+ e Sena. Suporta 200 apostas simples ou volantes de 7 dezenas; simulações reproduzíveis por semente; interface mobile, CSV e jogos salvos preservados.
+
+Leia [a pesquisa e resultados](docs/PESQUISA_COMBINATORIA_GLOBAL_2_2.md), [os testes e pendências](docs/VALIDACAO_V2_2.md) e [a atualização do GitHub](ATUALIZAR_GITHUB.md).
+
+**Aviso importante:** otimizar a distribuição dos bilhetes para premiações menores não aumenta a chance da Sena com o mesmo número de combinações distintas. Não é método preditivo e não promete lucro ou prêmio. A versão 2.2 não altera o banco Neon nem substitui o importador resiliente.
+
+---
+
+# LottoMind AI 2.1 — Mega da Virada e Comparador de Bolões
+
+Esta versão inclui **um comparador matemático de quatro métodos** com cálculos exatos da probabilidade conjunta de quadra+/quina+/Sena, simulação de orçamento de grupos, formatos de registro e exportação CSV. Consulte [a documentação especial](docs/MEGA_DA_VIRADA_2026.md) e [o roteiro de atualização](ATUALIZAR_GITHUB.md).
+
+**Aviso:** o aplicativo não vende apostas, não oferece previsão de números e não comprova a compra de cotas. O histórico consultado do Neon serve a um diagnóstico retrospectivo, não prova capacidade preditiva. Preços e regras: consulte sempre a CAIXA.
+
+---
+
 # LottoMind AI 2.0.1 — Histórico completo no Neon (25/11/2026)
 
 **Esta atualização implementa a análise do histórico persistido no servidor.** O aplicativo lê por paginação até 10.000 concursos por modalidade (incluindo os 1.266 da Mega-Sena e 956 da Lotofácil registrados nos seus últimos prints, caso ainda estejam no Neon), sem enviar o histórico inteiro para o navegador. O relatório diferencia as janelas de 10, 30, 50, 100, 200, 500 e **todo o histórico disponível**. O Radar usa até **300 concursos fora do treinamento**, após pelo menos **90 concursos de treinamento**. O backtesting específico pode usar até **500 concursos finais**; gerador histórico e Laboratório 2.0 também consultam o banco completo do servidor.

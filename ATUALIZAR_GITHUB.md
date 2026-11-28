@@ -1,29 +1,16 @@
-# Atualizar `sitemega` para LottoMind AI 2.0.1 — Histórico completo
+# Atualização LottoMind AI 2.3 — Modo Automático Científico
 
-1. Faça backup do seu projeto atual. **Não exclua o banco Neon nem o repositório.**
-2. Baixe `LottoMind_AI_2_0_1_Historico_Completo.zip` (projeto inteiro) ou `LottoMind_AI_2_0_1_Somente_Atualizacao.zip` (arquivos modificados).
-3. No GitHub [`andremarquinicj-hue/sitemega`](https://github.com/andremarquinicj-hue/sitemega), de preferência crie uma branch para testar. Envie os **arquivos extraídos**, mantendo os caminhos `app/`, `lib/`, `components/`, `scripts/`, `tests/` e `docs/`. Não carregue somente o ZIP.
-4. **Não envie seu `.env`, senhas nem `node_modules`.** A variável `DATABASE_URL` do Neon já está na Vercel; preserve o valor e `CRON_SECRET`. Não precisa recriar o banco, nem aplicar migrações nesta atualização.
-5. O pacote completo já inclui o `scripts/import-history.ts` resiliente usado na correção de P1017/P1001. Se sua cópia local tiver personalizações adicionais, compare antes de substituir esse arquivo.
-6. Execute localmente, ou confirme nos logs de build da Vercel:
+**Para quem já publicou a versão 2.2**, use o ZIP `LottoMind_AI_2_3_Somente_Atualizacao.zip`.
 
-   ```powershell
-   npm.cmd install
-   npx.cmd prisma generate
-   npm.cmd run lint
-   npm.cmd test
-   npm.cmd run build
-   ```
+1. Extraia o ZIP da atualização em uma pasta temporária.
+2. Abra o repositório `sitemega` no GitHub.
+3. Substitua os arquivos alterados preservando a localização exata das pastas (`lib`, `components`, `app/api/bolao`, `tests`, `docs`).
+4. Confirme o commit na branch usada pela Vercel.
+5. Na Vercel, confirme que o build terminou. Se houver erro, não apague o Neon nem as migrações: verifique a primeira linha de erro do build.
+6. Abra Mega-Sena → Laboratório 2.0 → Laboratório científico; escolha **10 jogos semanais** ou **Bolão familiar**; gere as carteiras, confira as probabilidades e exporte CSV.
 
-   Se o PowerShell bloquear `npm.ps1`, use `npm.cmd` como acima. **Não use `npm audit fix --force`** sem avaliar as mudanças incompatíveis; faça auditoria de dependências antes de abrir ao público.
-7. Faça commit das alterações, espere um novo deploy e teste os endpoints (sem expor segredos):
+As senhas do Neon, o `.env` e o `CRON_SECRET` **não foram incluídos** no ZIP. Não é necessário reimportar históricos ou recriar tabelas.
 
-   - `/api/statistics?lottery=megasena` → `report.historicalDraws`, `windows.all.observed`, `windows["500"].observed`.
-   - `/api/statistics?lottery=lotofacil` → mesma verificação.
-   - `/api/advisor?lottery=megasena` → `radar.observations` e `radar.testedDraws`.
-   - `/api/lab?lottery=megasena` → `history.count` é o total disponível; `draws` retorna **até 500** para a interface.
-8. Na aba **Análise estatística**, escolha `Todo histórico`. Confira primeiro e último concurso, lacunas e origem `PostgreSQL Neon`. Na aba **Backtesting**, pode testar até 500 concursos. Se aparecer `limited-fallback`, o banco não estava acessível; não interprete a amostra como completa.
+> O modo Automático seleciona a maior cobertura *entre os conjuntos comparados*, não escolhe dezenas mais prováveis. Até 10 jogos simples sem sobreposição, a cobertura de quadra+/quina+ tem certificado de máximo teórico. As chances de Sena com o mesmo número de combinações distintas são iguais.
 
-**Observação importante:** o código já utiliza o histórico depois da atualização; isso **não significa que o site publicado esteja atualizado antes de fazer deploy**. A aplicação não tem capacidade de prever um sorteio justo: estratégias históricas são heurísticas sem vantagem demonstrada.
-
-**Reversão:** caso falhe a compilação, volte ao commit anterior do GitHub/Vercel e preserve os dados do banco. Consulte `docs/ANALISE_HISTORICO_COMPLETO_2_0_1.md`.
+Ver `docs/RELATORIO_CIENTIFICO_2_3.md` para explicação matemática e testes.

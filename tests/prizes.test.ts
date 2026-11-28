@@ -60,4 +60,12 @@ describe('Conferidor LottoMind v1.2',()=>{
   const d=fixture('megasena',[1,2,3,4,5,6],[{tier:3,description:'Quadra',winners:0,value:0}]);
   const r=checkTickets(d,[{numbers:[1,2,3,4,10,11]}]);expect(r.confirmedTotal).toBeNull();
  });
+ it('permite conferir 200 jogos simples salvos para um bolão familiar',()=>{
+  const d=fixture('megasena',[1,2,3,4,5,6],[]);
+  // Uma coleção com 200 bilhetes válidos pode ser conferida sem truncar o conjunto.
+  const valid=Array.from({length:200},(_,i)=>({numbers:[1,2,3,4,5,7+i%54]}));
+  const checked=checkTickets(d,valid);
+  expect(checked.checked).toBe(200);
+ });
+
 });
