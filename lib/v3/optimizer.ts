@@ -1,0 +1,177 @@
+/**
+ * Otimizador de carteiras — LottoMind AI 3.0 Scientific Optimization Engine.
+ *
+ * Função-objetivo: soma, sobre todos os PARES de apostas, do número exato de
+ * resultados em que ambas premiariam (2º termo de Bonferroni). Para apostas
+ * simples, minimizar essa soma maximiza um limite inferior garantido da união
+ * de quadra+/quina+; quando a soma chega a zero, a carteira atinge o limite de
+ * Boole e é ÓTIMA (certificado matemático). O resultado final é sempre
+ * reavaliado pelo avaliador exato (exact-evaluator.ts).
+ *
+ * Método: construção algébrica (packing de 94 blocos, ver designs.ts) seguida de
+ * recozimento simulado com movimentos de troca de uma dezena e avaliação
+ * incremental O(N) por movimento. Determinístico para a mesma semente.
+ */
+import { C, PAIR_OVERLAP_4, PAIR_OVERLAP_5, mulberry32, shuffleInPlace, randomSextet, ENGINE_VERSION } from './combinatorics';
+import { pairPacking, relabel, PAIR_PACKING_SIZE } from './designs';
+
+export type Objective = 'quadra' | 'quina' | 'sena';
+export type OptimizerOptions = {
+  count: number;            // quantidade de apostas
+  pick?: number;            // dezenas por aposta (6..10)
+  objective: Objective;
+  seed: number;
+  universe?: number[];      // dezenas permitidas (concentração); padrão 1..60
+  steps?: number;           // movimentos de recozimento
+  restarts?: number;
+  start?: 'design' | 'random';
+};
+export type OptimizerTrace = {
+  algorithm: 'design+simulated-annealing';
+  version: string;
+  seed: number; steps: number; restarts: number; start: 'design' | 'random';
+  initialEnergy: number; finalEnergy: number; acceptedMoves: number;
+  energyZero: boolean; // ⇒ limite de Boole atingido (ótimo provado) para o objetivo principal
+  note: string;
+};
+
+/**
+ * Peso por par de apostas de m dezenas com interseção j: soma de overlap(k)
+ * sobre todos os pares de sextetos equivalentes. Infinity = sextetos repetidos.
+ */
+export function pairWeights(m: number, objective: Objective): number[] {
+  const w4 = PAIR_OVERLAP_4, w5 = PAIR_OVERLAP_5;
+  const base = (k: number) => objective === 'quina' ? w5[k] * 1e6 + w4[k] : w4[k] * 1e3 + w5[k];
+  const out: number[] = [];
+  for (let j = 0; j <= m; j++) {
+    if (2 * m - j > 60) { out.push(0); continue; }
+    // Representantes: A = {1..m}, B = {m-j+1 .. 2m-j}
+    const A = Array.from({ length: m }, (_, i) => i + 1), B = Array.from({ length: m }, (_, i) => m - j + 1 + i);
+    const subs = (s: number[]) => { const r: number[][] = []; const cur: number[] = [];
+      const go = (st: number) => { if (cur.length === 6) { r.push(cur.slice()); return; } for (let i = st; i <= s.length - (6 - cur.length); i++) { cur.push(s[i]); go(i + 1); cur.pop(); } };
+      go(0); return r; };
+    const SA = subs(A), SB = subs(B).map(x => new Set(x));
+    let total = 0, dup = false;
+    for (const a of SA) for (const b of SB) { let k = 0; for (const x of a) if (b.has(x)) k++; if (k === 6) dup = true; total += base(k); }
+    out.push(dup ? Infinity : total);
+  }
+  return out;
+}
+
+class State {
+  n: number; m: number;
+  bets: number[][];
+  member: Uint8Array[]; // member[i][x]=1 se x ∈ aposta i
+  K: Uint8Array;        // interseções N×N
+  energy = 0;
+  constructor(bets: number[][], public W: number[]) {
+    this.n = bets.length; this.m = bets[0].length;
+    this.bets = bets.map(b => b.slice());
+    this.member = this.bets.map(b => { const a = new Uint8Array(61); for (const x of b) a[x] = 1; return a; });
+    this.K = new Uint8Array(this.n * this.n);
+    for (let i = 0; i < this.n; i++) for (let j = 0; j < i; j++) {
+      let k = 0; for (const x of this.bets[i]) if (this.member[j][x]) k++;
+      this.K[i * this.n + j] = this.K[j * this.n + i] = k;
+      this.energy += W[k];
+    }
+  }
+  delta(i: number, x: number, y: number): number {
+    let d = 0; const n = this.n, W = this.W, K = this.K;
+    for (let s = 0; s < n; s++) {
+      if (s === i) continue;
+      const ms = this.member[s];
+      const k = K[i * n + s], k2 = k - ms[x] + ms[y];
+      if (k2 !== k) { const w = W[k2]; if (w === Infinity) return Infinity; d += w - W[k]; }
+    }
+    return d;
+  }
+  apply(i: number, x: number, y: number, d: number) {
+    const n = this.n, K = this.K;
+    for (let s = 0; s < n; s++) {
+      if (s === i) continue;
+      const ms = this.member[s]; const k2 = K[i * n + s] - ms[x] + ms[y];
+      K[i * n + s] = K[s * n + i] = k2;
+    }
+    this.member[i][x] = 0; this.member[i][y] = 1;
+    const b = this.bets[i]; b[b.indexOf(x)] = y; b.sort((p, q) => p - q);
+    this.energy += d;
+  }
+}
+
+function distinctRandomBets(count: number, m: number, universe: number[], rng: () => number, existing: number[][] = []): number[][] {
+  const seen = new Set(existing.map(b => b.join(',')));
+  const out = existing.map(b => b.slice());
+  let guard = 0;
+  while (out.length < count) {
+    if (++guard > count * 1000) throw Error('Universo pequeno demais para a quantidade de apostas distintas.');
+    const pool = universe.slice();
+    shuffleInPlace(pool, rng);
+    const b = (m === 6 ? randomSextet(universe, rng) : pool.slice(0, m).sort((x, y) => x - y));
+    const key = b.join(',');
+    if (!seen.has(key)) { seen.add(key); out.push(b); }
+  }
+  return out;
+}
+
+export function optimizePortfolioV3(o: OptimizerOptions): { bets: number[][]; trace: OptimizerTrace } {
+  const m = o.pick ?? 6;
+  const universe = [...new Set(o.universe ?? Array.from({ length: 60 }, (_, i) => i + 1))].sort((a, b) => a - b);
+  if (!Number.isInteger(o.count) || o.count < 1 || o.count > 1000) throw Error('Quantidade de apostas deve ficar entre 1 e 1000.');
+  if (!Number.isInteger(m) || m < 6 || m > 10) throw Error('O otimizador aceita apostas de 6 a 10 dezenas.');
+  if (universe.length < m || universe.some(x => !Number.isInteger(x) || x < 1 || x > 60)) throw Error('Universo de dezenas inválido.');
+  if (C(universe.length, m) < o.count) throw Error('O universo escolhido não comporta tantas apostas distintas.');
+  if (!Number.isInteger(o.seed)) throw Error('Semente inválida.');
+  const rng = mulberry32(o.seed);
+  const W = pairWeights(m, o.objective === 'sena' ? 'quadra' : o.objective);
+  const fullUniverse = universe.length === 60;
+  const start: 'design' | 'random' = o.start ?? (fullUniverse && m === 6 ? 'design' : 'random');
+  let initial: number[][];
+  if (start === 'design' && fullUniverse && m === 6) {
+    const perm = shuffleInPlace(Array.from({ length: 60 }, (_, i) => i + 1), rng);
+    const design = shuffleInPlace(relabel(pairPacking(), perm), rng).slice(0, Math.min(o.count, PAIR_PACKING_SIZE));
+    initial = distinctRandomBets(o.count, m, universe, rng, design);
+  } else initial = distinctRandomBets(o.count, m, universe, rng);
+
+  const restarts = Math.max(1, Math.min(8, o.restarts ?? 2));
+  const steps = Math.max(0, Math.min(2_000_000, o.steps ?? Math.min(400_000, 2000 * o.count)));
+  const positive = W.filter(w => w > 0 && w !== Infinity);
+  const unit = positive.length ? Math.min(...positive) : 1;
+  let best = initial.map(b => b.slice());
+  const s0 = new State(initial, W);
+  const initialEnergy = s0.energy;
+  let bestEnergy = s0.energy, accepted = 0;
+  if (bestEnergy > 0 && o.count > 1) {
+    for (let r = 0; r < restarts; r++) {
+      const st = new State(best, W);
+      const T0 = 3 * unit, T1 = 0.02 * unit;
+      for (let it = 0; it < steps; it++) {
+        if (st.energy === 0) break;
+        const T = T0 * Math.pow(T1 / T0, it / Math.max(1, steps - 1));
+        const i = Math.floor(rng() * st.n);
+        const bet = st.bets[i];
+        const x = bet[Math.floor(rng() * m)];
+        const y = universe[Math.floor(rng() * universe.length)];
+        if (st.member[i][y]) continue;
+        const d = st.delta(i, x, y);
+        if (d === Infinity) continue;
+        if (d <= 0 || rng() < Math.exp(-d / T)) {
+          // Evitar duplicar exatamente outra aposta (m>6: já coberto por W=Infinity).
+          st.apply(i, x, y, d); accepted++;
+          if (st.energy < bestEnergy - 1e-9) { bestEnergy = st.energy; best = st.bets.map(b => b.slice()); }
+        }
+      }
+    }
+  }
+  // Garantia final: nenhuma aposta duplicada.
+  if (new Set(best.map(b => b.join(','))).size !== best.length) throw Error('Falha interna: apostas duplicadas após otimização.');
+  return {
+    bets: best,
+    trace: {
+      algorithm: 'design+simulated-annealing', version: ENGINE_VERSION, seed: o.seed, steps, restarts, start,
+      initialEnergy, finalEnergy: bestEnergy, acceptedMoves: accepted, energyZero: bestEnergy === 0,
+      note: bestEnergy === 0
+        ? 'Energia zero: nenhum par de apostas pode premiar no mesmo sorteio na faixa-objetivo ⇒ limite de Boole atingido (ótimo provado).'
+        : 'Energia > 0: sobreposições inevitáveis para esta quantidade; o resultado é heurístico (sem prova de ótimo global) e foi reavaliado exatamente.',
+    },
+  };
+}

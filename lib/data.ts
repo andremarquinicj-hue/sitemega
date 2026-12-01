@@ -1,6 +1,7 @@
 import {fetchCaixa,fetchMegaHistory} from './caixa';
 import {db,readDb,readDbHistory,upsertDraw} from './db';
 import {Draw,LotteryKey} from './rules';
+import {drawWindow} from './draw-window';
 async function fetchRecent(lottery:LotteryKey,last:number,count:number):Promise<Draw[]>{
   if(lottery==='megasena'){
     try{const items=await fetchMegaHistory(count+20);return items.filter(x=>x.contest<=last).slice(0,count)}
@@ -18,7 +19,15 @@ export async function getResults(lottery:LotteryKey,limit=60):Promise<{draws:Dra
   let cached:Draw[]=[];let dbError='';
   try{cached=await readDb(lottery,limit);}catch(e){dbError=e instanceof Error?e.message:String(e);}
   let latest:Draw|null=null,error='';
-  try{latest=await fetchCaixa(lottery); if(db()) await upsertDraw(latest).catch(e=>console.error('Persistência falhou',e));}
+  try{
+    latest=await fetchCaixa(lottery);
+    // Se o próximo sorteio já ocorreu (data informada pela própria fonte), a resposta
+    // em cache (até 10 min) pode estar velha: consulta novamente sem cache.
+    if(drawWindow(latest).awaiting){
+      try{const fresh=await fetchCaixa(lottery,undefined,{fresh:true});if(fresh.contest>=latest.contest)latest=fresh;}catch{/* mantém o cache */}
+    }
+    if(db()) await upsertDraw(latest).catch(e=>console.error('Persistência falhou',e));
+  }
   catch(e){error=e instanceof Error?e.message:'Erro na fonte';}
   let draws=[...cached];
   if(latest){

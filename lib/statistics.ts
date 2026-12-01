@@ -6,6 +6,8 @@ export type StatisticalWindow={label:string;observed:number;requested:number|nul
   pairs:{numbers:number[];count:number}[];distribution:{label:string;value:number}[]};
 export type StatisticalReport={lottery:string;historicalDraws:number;firstContest:number|null;
   lastContest:number|null;missingWithinRange:number;coveragePct:number|null;
+  /** Concursos ausentes entre o #1 e o último (a janela 'first..last' escondia lacunas iniciais). */
+  missingFromContest1:number;coverageFromContest1Pct:number|null;
   windows:Record<WindowKey,StatisticalWindow>;methodology:string};
 
 export function validDraws(draws:Draw[],rule:LotteryRule):Draw[]{
@@ -46,5 +48,6 @@ export function buildStatisticalReport(draws:Draw[],rule:LotteryRule):Statistica
   const span=first!==null&&last!==null?last-first+1:0;
   return {lottery:rule.id,historicalDraws:history.length,firstContest:first,lastContest:last,
     missingWithinRange:Math.max(0,span-history.length),coveragePct:span?+(100*history.length/span).toFixed(2):null,
+    missingFromContest1:last!==null?Math.max(0,last-history.length):0,coverageFromContest1Pct:last?+(100*history.length/last).toFixed(2):null,
     windows,methodology:'Frequências, atrasos e coocorrências calculados no servidor a partir de concursos únicos e válidos. Histórico incompleto e janelas curtas são identificados. Padrões passados não alteram as chances de um sorteio equilibrado.'};
 }

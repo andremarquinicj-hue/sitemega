@@ -34,13 +34,14 @@ export type NumberStat={number:number;total:number;recent:number;expected:number
 export function stats(draws:Draw[],rule:LotteryRule,window=100):NumberStat[]{
   const ordered=[...draws].sort((a,b)=>b.contest-a.contest); const recent=ordered.slice(0,window);
   const universe=range(rule);const prob=rule.extra==='columns'?0.1:rule.draw/universe.length;
+  const perObservation=(obs:number)=>rule.extra==='columns'?obs/10:obs*rule.draw/universe.length; // evita 1266*0.1=126.60000000000001
   return universe.map(n=>{
     const count=(ds:Draw[])=>ds.reduce((sum,d)=>sum+(d.numbers.includes(n)?1:0),0);
     // Colunas do Super Sete são independentes: frequência do dígito como contagem por posição.
     const full=rule.extra==='columns'?ordered.reduce((s,d)=>s+d.numbers.filter(x=>x===n).length,0):count(ordered);
     const short=rule.extra==='columns'?recent.reduce((s,d)=>s+d.numbers.filter(x=>x===n).length,0):count(recent);
     const observations=rule.extra==='columns'?ordered.length*7:ordered.length;
-    const expected=observations*prob;
+    const expected=perObservation(observations);
     let delay=0,maxGap=0,current=0;
     for(const d of ordered){if(d.numbers.includes(n)){maxGap=Math.max(maxGap,current);current=0;}else current++;}
     maxGap=Math.max(maxGap,current);
@@ -70,7 +71,8 @@ export function randomIndex(max:number,rng:()=>number=Math.random){return Math.m
 export function uniformSample(items:number[],n:number,rng:()=>number=Math.random):number[]{
   const a=items.slice();for(let i=0;i<n;i++){const j=i+randomIndex(a.length-i,rng);[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n).sort((x,y)=>x-y);
 }
-export function seeded(seed:number):()=>number {let s=seed|0;return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)/4294967296;};}
+/** xorshift32. Semente 0 seria um ponto fixo (sempre 0): mapeada para constante não nula. */
+export function seeded(seed:number):()=>number {let s=(seed|0)||0x9e3779b9;return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)/4294967296;};}
 /** Auditoria combinatória: não utiliza resultados passados nem estima dezenas futuras. */
 export type CoverageReport={
   uniqueNumbers:number;

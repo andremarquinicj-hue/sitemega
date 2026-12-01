@@ -13,7 +13,7 @@ async function handle(req:NextRequest){
   const output: {lottery: typeof LOTTERY_KEYS[number]; saved: number; failures: number; error?: string}[] = [];
   for(const game of games){let saved=0,failures=0,err='';
     try{
-      const latest=await fetchCaixa(game);
+      const latest=await fetchCaixa(game,undefined,{fresh:true});
       const last=await db()!.draw.findFirst({where:{lottery:game},orderBy:{contest:'desc'},select:{contest:true}});
       // Limita a carga por chamada e mantém idempotência. Backfill completo: script CLI.
       const missing=last?Math.min(5,Math.max(0,latest.contest-last.contest)):8;

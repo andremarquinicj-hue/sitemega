@@ -1,3 +1,26 @@
+# Atualização para a versão 3.0 (branch separada, sem produção)
+
+```bash
+git checkout main && git pull
+git checkout -b lottomind-3.0
+# copie o conteúdo do pacote "arquivos_modificados" sobre o repositório (mesmas pastas)
+npm install
+npm test            # 130 testes
+npm run build       # gera o Prisma Client e compila
+git add -A && git commit -m "LottoMind AI 3.0: motor exato, certificados, ciência dos dados"
+git push -u origin lottomind-3.0
+```
+
+A Vercel cria automaticamente um **Preview Deployment** da branch, com URL própria. Teste nele: menu *LottoMind 3.0*, `/api/v3/science`, celular. Só faça o merge na `main` (produção) depois de aprovar. **3.1:** há uma migração aditiva (tabela nova `SavedSync`, não toca em `Draw`/`SyncRun`). Depois do deploy de preview, rode `npm run db:migrate` com a `DATABASE_URL` do Neon. Para a atualização rápida, cadastre no GitHub os secrets `SITE_URL` e `CRON_SECRET` (ver README).
+
+Se o relatório científico indicar concursos faltando desde o #1:
+
+```bash
+npm run import:history -- --game=megasena --from=1 --to=ULTIMO_CONCURSO
+```
+
+---
+
 # Atualização LottoMind AI 2.3 — Modo Automático Científico
 
 **Para quem já publicou a versão 2.2**, use o ZIP `LottoMind_AI_2_3_Somente_Atualizacao.zip`.

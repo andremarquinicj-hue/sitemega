@@ -83,29 +83,32 @@ export function normalizeMega(raw:unknown):Draw {
   return verifyDraw({lottery:'megasena',contest:Number(v.concurso),date,nextDate:null,numbers:nums,secondNumbers:null,extra:null,prizeEstimate:value!==null&&Number.isFinite(value)&&value>=0?value:null,payouts,source:'Fonte alternativa: Resultado Mega (resultadomega.com.br; dados públicos da Caixa)',fetchedAt:new Date().toISOString()});
 }
 
-async function getJson(url:string):Promise<unknown> {
+async function getJson(url:string,fresh=false):Promise<unknown> {
+  // fresh=true: ignora o cache de dados do Next (usado na janela pós-sorteio e no /api/sync).
+  const cacheOptions=fresh?{cache:'no-store' as const}:({next:{revalidate:600}} as {next:{revalidate:number}});
   const response=await fetch(url,{
-    headers:{Accept:'application/json','User-Agent':'LottoMindAI/1.1 (consulta de resultados publicos)'},
-    signal:AbortSignal.timeout(8500),...({next:{revalidate:600}} as {next:{revalidate:number}})
+    headers:{Accept:'application/json','User-Agent':'LottoMindAI/3.0 (consulta de resultados publicos)'},
+    signal:AbortSignal.timeout(8500),...cacheOptions
   });
   if(!response.ok)throw Error(`HTTP ${response.status}`);
   return await response.json() as unknown;
 }
 
 /** Cada origem é explicitada em Draw.source. Não existe promessa de SLA ou atualização em tempo real. */
-export async function fetchCaixa(lottery:LotteryKey,contest?:number):Promise<Draw> {
+export async function fetchCaixa(lottery:LotteryKey,contest?:number,options:{fresh?:boolean}={}):Promise<Draw> {
+  const fresh=options.fresh===true;
   if(contest!==undefined&&(!Number.isInteger(contest)||contest<1))throw Error('Concurso inválido');
   const notes:string[]=[];
   try{
     const path=`${lottery}${contest!==undefined?`/${contest}`:''}`;
-    return normalize(await getJson(`${OFFICIAL_BASE.replace(/\/$/,'')}/${path}`),lottery);
+    return normalize(await getJson(`${OFFICIAL_BASE.replace(/\/$/,'')}/${path}`,fresh),lottery);
   }catch(e){notes.push(`Caixa: ${e instanceof Error?e.message:String(e)}`)}
   try{
     const path=`${lottery}/${contest===undefined?'latest':contest}`;
-    return normalizeGuto(await getJson(`${FALLBACK_BASE}/${path}`),lottery);
+    return normalizeGuto(await getJson(`${FALLBACK_BASE}/${path}`,fresh),lottery);
   }catch(e){notes.push(`Loterias API: ${e instanceof Error?e.message:String(e)}`)}
   if(lottery==='megasena'&&contest===undefined){
-    try{return normalizeMega(await getJson(`${MEGA_BASE}/ultimo.json`));}
+    try{return normalizeMega(await getJson(`${MEGA_BASE}/ultimo.json`,fresh));}
     catch(e){notes.push(`Resultado Mega: ${e instanceof Error?e.message:String(e)}`)}
   }
   throw Error(`Nenhuma fonte disponível para ${lottery}. ${notes.join('; ')}`);

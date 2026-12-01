@@ -30,3 +30,11 @@ a{color:inherit}
 .radar-kpi{display:flex;flex-direction:column;gap:5px;background:rgba(6,29,18,.58);border:1px solid rgba(169,207,179,.16);border-radius:12px;padding:13px;min-width:0}
 .mobile-bottom-nav.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:360px){.mobile-bottom-nav.five button{font-size:9px}.radar-number-card{min-width:52px}}
+
+/* LottoMind 3.0 */
+.chip-ok{display:inline-flex;align-items:center;gap:.3rem;font-size:11px;font-weight:700;padding:.25rem .55rem;border-radius:999px;background:rgba(52,211,153,.12);color:#6ee7b7;border:1px solid rgba(52,211,153,.3)}
+.hero-card{background:linear-gradient(140deg,rgba(211,171,75,.14),rgba(16,43,30,.6) 55%)}
+.suggestion-card{border-color:rgba(211,171,75,.35)!important;background:linear-gradient(160deg,rgba(211,171,75,.10),rgba(10,36,28,.55) 60%)}
+.awaiting-badge{display:flex;align-items:center;gap:.55rem;font-size:.82rem;padding:.6rem .8rem;border-radius:.75rem;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);color:#fcd34d}
+.pulse-dot{width:.55rem;height:.55rem;border-radius:999px;background:#f59e0b;box-shadow:0 0 0 0 rgba(245,158,11,.6);animation:lm-pulse 1.6s infinite;flex-shrink:0}
+@keyframes lm-pulse{0%{box-shadow:0 0 0 0 rgba(245,158,11,.6)}70%{box-shadow:0 0 0 9px rgba(245,158,11,0)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}}
