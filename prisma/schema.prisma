@@ -35,3 +35,13 @@ model SyncRun {
 
   @@index([lottery, createdAt(sort: Desc)])
 }
+
+/// LottoMind 3.0 — jogos salvos sincronizados entre aparelhos.
+/// id = SHA-256 do código de sincronização (o código em si nunca é gravado).
+model SavedSync {
+  id        String   @id
+  payload   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
