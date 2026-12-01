@@ -55,7 +55,8 @@ describe('Bolão da Mega da Virada - cobertura',()=>{
     expect(h?.note).toContain('não');
   });
   it('rejeita contribuições inválidas',()=>{
-    expect(()=>buildPoolPlan(1,120,'simple6')).toThrow();
+    // Um participante com apostas simples é permitido (planejamento individual); bolão oficial exige 2+.
+    expect(()=>buildPoolPlan(1,120,'official7')).toThrow();
     expect(()=>buildPoolPlan(10,0,'official7')).toThrow();
   });
 });

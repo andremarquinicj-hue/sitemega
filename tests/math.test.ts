@@ -22,8 +22,9 @@ describe('Validação por modalidade e geração',()=>{
 function history(n:number):Draw[]{return Array.from({length:n},(_,i)=>({lottery:'megasena',contest:i+1,date:`2026-01-${String(1+i%28).padStart(2,'0')}`,nextDate:null,numbers:Array.from({length:6},(_,j)=>1+((i*7+j*3)%60)).sort((a,b)=>a-b),secondNumbers:null,extra:null,prizeEstimate:null,payouts:[],source:'FICÇÃO PARA TESTE UNITÁRIO',fetchedAt:'2026-01-01T00:00:00.000Z'}));}
 describe('Walk-forward',()=>{
  it('usa somente concursos anteriores e é determinístico',()=>{
-   const draws=history(45),result=backtest(RULES.megasena,draws,'frequency',12);expect(result.rows).toHaveLength(12);
-   expect(result.rows[0].contest).toBe(34);
+   // O backtest exige 90 concursos de treinamento (regra 2.0.1); o teste antigo usava 45.
+   const draws=history(120),result=backtest(RULES.megasena,draws,'frequency',12);expect(result.rows).toHaveLength(12);
+   expect(result.rows[0].contest).toBe(109);
    expect(backtest(RULES.megasena,draws,'frequency',12).rows).toEqual(result.rows);
  });
  it('atraso de número nunca visto equivale ao tamanho do histórico',()=>{
