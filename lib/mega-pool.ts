@@ -26,12 +26,7 @@ export type PoolComparison={plan:PoolPlan;candidates:PoolCandidate[];bestQuadra:
 
 const labels:Record<PoolFocus,string>={random:'Aleatório uniforme',quadra:'Cobertura de quadras',quina:'Cobertura de quinas',sena:'Máxima diversidade de dezenas',globalQuadra:'Pesquisa combinatória · Quadra',globalQuina:'Pesquisa combinatória · Quina'};
 
-/** Regras da CAIXA conferidas em 29/11/2026: R$42 por aposta de 7 dezenas,
- * 2–100 cotas, cota mínima R$7, bolão mínimo R$18, até 10 apostas por recibo.
- * (A versão 2.3 usava R$8 e 50 cotas, valores desatualizados.)
- * Para seis dezenas, 10 cotas oficiais NÃO são válidas: mínimo R$7 por cota e
- * até dez jogos por recibo (um recibo de dez simples custa apenas R$60).
- */
+import { receiptSizes } from './v3/pool-planner';
 export function buildPoolPlan(participants:number,perPersonBudget:number,format:PoolFormat):PoolPlan{
   if(!Number.isInteger(participants)||participants<1||participants>50)throw Error('Informe entre 1 e 50 participantes.');
   if(format==='official7'&&participants<2)throw Error('Bolão oficial requer pelo menos dois cotistas.');
@@ -48,22 +43,19 @@ export function buildPoolPlan(participants:number,perPersonBudget:number,format:
       explanation:participants===1?'Planejamento de apostas individuais simples, sem qualquer compra efetuada.':'Apostas simples separadas, não cotas oficiais. Para combinar divisão de prêmios com familiares, formalize as condições e guarde os comprovantes; sem taxas administrativas incluídas.'};
   }
   if(format!=='official7')throw Error('Tipo de bolão não reconhecido.');
-  if(participants>100)throw Error('O Bolão Caixa admite até 100 cotas.');
   let n=Math.min(70,Math.floor((budget+1e-7)/42));
-  // Cada recibo admite até 10 bilhetes. Com participantes cotistas em todos os
-  // recibos, o custo mínimo de cada recibo será de R$8 por participante.
-  while(n>0){
-    const last=n%10;
-    const short=(last||10)*42;
-    if(short/participants>=7)break;
-    n--;
-  }
+  const min=Math.ceil(8*participants/42);
+  while(n>0 && n<min*Math.ceil(n/10))n--;
   const stake=n*42,receipts:PoolReceipt[]=[];
-  for(let k=0;k<n;k+=10){const bets=Math.min(10,n-k),total=bets*42;
-    receipts.push({index:receipts.length+1,from:k+1,to:k+bets,bets,total,perShare:+(total/participants).toFixed(2),eligible:total/participants>=7});}
+  let k=0;
+  for(const bets of receiptSizes(n,10,min)){
+    const total=bets*42;
+    receipts.push({index:receipts.length+1,from:k+1,to:k+bets,bets,total,perShare:+(total/participants).toFixed(2),eligible:total/participants>=8});
+    k+=bets;
+  }
   return {format,participants,perPersonBudget,budget,stake,remainder:+(budget-stake).toFixed(2),
     purchasedBets:n,equivalentGames:n*7,perPersonStake:+(stake/participants).toFixed(2),receipts,formalQuotaEligible:n>0&&receipts.every(x=>x.eligible),
-    explanation:'Cada aposta de 7 dezenas equivale a sete combinações de 6 dezenas e custa R$42. Recibos oficiais de até 10 apostas, com cotas iguais e valor mínimo de R$7 por cotista em cada recibo. Confirme os detalhes e registre o bolão na CAIXA; gerar números no aplicativo não compra apostas.'};
+    explanation:'Cada aposta de 7 dezenas equivale a sete combinações de 6 dezenas e custa R$42. Recibos oficiais de até 10 apostas, com cotas iguais e valor mínimo de R$8 por cotista em cada recibo. Confirme os detalhes e registre o bolão na CAIXA; gerar números no aplicativo não compra apostas.'};
 }
 
 export function expandSeven(tickets:Ticket[]):Ticket[]{

@@ -16,6 +16,8 @@ const schema = z.object({
   concentrationSize: z.number().int().min(7).max(59).optional(),
   universe: z.array(z.number().int().min(1).max(60)).min(7).max(60).optional(),
   seed: z.number().int().min(-2147483648).max(2147483647).optional(),
+  avoidPopular: z.boolean().default(false),
+  lastDraw: z.array(z.number().int().min(1).max(60)).length(6).optional(),
 }).strict().refine(v => v.count !== undefined || v.budget !== undefined, { message: 'Informe quantidade ou orçamento.' });
 
 export async function POST(request: NextRequest) {

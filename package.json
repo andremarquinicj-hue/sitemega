@@ -1,8 +1,10 @@
 {
   "name": "lotto-mind-ai",
-  "version": "3.1.0",
+  "version": "3.3.0",
   "private": true,
   "scripts": {
+    "history:repair": "node --import tsx scripts/repair-mega.ts",
+    "audit:375": "node --import tsx scripts/audit-375.ts",
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",

@@ -214,6 +214,8 @@ export function generate(args:GenerateArgs):{tickets:Ticket[];spent:number;remai
   const unit=price(rule,pick),limit=Math.min(args.count,Math.floor((args.budget+1e-8)/unit));if(!limit)throw Error(`Orçamento insuficiente. Valor mínimo: R$ ${unit.toFixed(2)}.`);
   if(rule.extra==='month'&&!months.includes(args.extra||'')) throw Error('Escolha o Mês da Sorte.');
   if(rule.extra==='team'&&!args.extra?.trim())throw Error('Informe seu Time do Coração.');
+  // Mês/Time só existem em Dia de Sorte e Timemania; antes a 2.x gravava o mês padrão em qualquer modalidade.
+  args={...args,extra:rule.extra==='month'||rule.extra==='team'?args.extra:undefined};
   const rng=args.seed===undefined?Math.random:seeded(args.seed);
   const req=sortedUnique(args.required||[]), excluded=sortedUnique(args.excluded||[]);
   if(req.some(n=>excluded.includes(n)))throw Error('Uma dezena não pode ser obrigatória e excluída.');

@@ -4,7 +4,7 @@
  * Tudo aqui é aritmética inteira exata: nenhuma função usa histórico de
  * sorteios, e nenhuma probabilidade é estimada por Monte Carlo.
  */
-export const ENGINE_VERSION = '3.0.0';
+export const ENGINE_VERSION = '3.3.0';
 export const UNIVERSE = 60;
 export const DRAWN = 6;
 

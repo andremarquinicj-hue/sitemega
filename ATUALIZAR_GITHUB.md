@@ -1,39 +1,15 @@
-# Atualização para a versão 3.0 (branch separada, sem produção)
+# Atualização do GitHub e da Vercel
 
-```bash
-git checkout main && git pull
-git checkout -b lottomind-3.0
-# copie o conteúdo do pacote "arquivos_modificados" sobre o repositório (mesmas pastas)
-npm install
-npm test            # 130 testes
-npm run build       # gera o Prisma Client e compila
-git add -A && git commit -m "LottoMind AI 3.0: motor exato, certificados, ciência dos dados"
-git push -u origin lottomind-3.0
-```
+1. Em uma cópia atualizada de sitemega, crie uma branch com `git switch -c lottomind-3-3`. O ZIP já contém o projeto completo. Extraia o conteúdo na raiz, com package.json no mesmo nível de app, lib e prisma. Inclua os arquivos ocultos .github e .gitignore. Preserve arquivos privados locais e confira o diff antes de enviar. O ZIP não inclui a carteira familiar. Mantenha o CSV e os códigos de sincronização fora do repositório.
+2. Execute os testes do README. Confira as alterações com `git status` e `git diff`. Adicione os arquivos revisados, faça o commit e envie a branch. Se usar a interface web, carregue os arquivos extraídos e verifique se a pasta .github foi incluída.
+3. Na Vercel, use a integração GitHub existente, framework Next.js e compilação `npm run build`. Mantenha DATABASE_URL e CRON_SECRET (mínimo 16 caracteres) como variáveis privadas. Não as prefixe com NEXT_PUBLIC_. Não há migração nova em relação à 3.2. Em banco novo, confira o destino e aplique as migrações existentes com `npm run db:migrate`.
+4. Na prévia, teste **Bolão da Virada**, gere 375 e confira o CSV. A API POST /api/v3/pool recebe {"participants":15,"perPerson":150,"picks":[6],"seed":3100}. Verifique se portfolios[6].report.favorable.quadraPlus vale 7946755. Faça o merge na branch de produção após validar.
+5. A reversão do código pode ser feita usando o deploy anterior. Reverter o deploy não desfaz operações no banco.
 
-A Vercel cria automaticamente um **Preview Deployment** da branch, com URL própria. Teste nele: menu *LottoMind 3.0*, `/api/v3/science`, celular. Só faça o merge na `main` (produção) depois de aprovar. **3.1:** há uma migração aditiva (tabela nova `SavedSync`, não toca em `Draw`/`SyncRun`). Depois do deploy de preview, rode `npm run db:migrate` com a `DATABASE_URL` do Neon. Para a atualização rápida, cadastre no GitHub os secrets `SITE_URL` e `CRON_SECRET` (ver README).
+## Neon e resultados
 
-Se o relatório científico indicar concursos faltando desde o #1:
+O histórico do banco não é alterado pela extração do ZIP. Para preencher lacunas, configure DATABASE_URL em uma sessão local privada do terminal e execute `npm run history:repair`. Este comando só lê. Compare o número de registros ausentes e verifique conflitos. Se preferir importar diretamente dos concursos remotos com mais detalhes, use `npm run import:history -- --game=megasena --from=1 --to=3099` em ambiente local com tsx. Ambos os métodos ignoram registros presentes no levantamento inicial.
 
-```bash
-npm run import:history -- --game=megasena --from=1 --to=ULTIMO_CONCURSO
-```
+Para inserir os concursos ausentes do arquivo conferido, execute `npm run history:repair -- --apply` contra o banco correto. A rotina recusa conflitos, usa criação em lotes de até 250 linhas com skipDuplicates, não sobrescreve registros e verifica novamente o intervalo. O arquivo fornece datas e dezenas, sem os prêmios. Use uma cópia de segurança do banco antes de importar. O script não faz parte do build. Reabra /api/v3/science após expirar o cache e confira audit.firstContest, audit.lastContest, audit.missingCount e audit.conflictingDuplicates. completeScan indica se a leitura atingiu o limite, não se todos os concursos existem.
 
----
-
-# Atualização LottoMind AI 2.3 — Modo Automático Científico
-
-**Para quem já publicou a versão 2.2**, use o ZIP `LottoMind_AI_2_3_Somente_Atualizacao.zip`.
-
-1. Extraia o ZIP da atualização em uma pasta temporária.
-2. Abra o repositório `sitemega` no GitHub.
-3. Substitua os arquivos alterados preservando a localização exata das pastas (`lib`, `components`, `app/api/bolao`, `tests`, `docs`).
-4. Confirme o commit na branch usada pela Vercel.
-5. Na Vercel, confirme que o build terminou. Se houver erro, não apague o Neon nem as migrações: verifique a primeira linha de erro do build.
-6. Abra Mega-Sena → Laboratório 2.0 → Laboratório científico; escolha **10 jogos semanais** ou **Bolão familiar**; gere as carteiras, confira as probabilidades e exporte CSV.
-
-As senhas do Neon, o `.env` e o `CRON_SECRET` **não foram incluídos** no ZIP. Não é necessário reimportar históricos ou recriar tabelas.
-
-> O modo Automático seleciona a maior cobertura *entre os conjuntos comparados*, não escolhe dezenas mais prováveis. Até 10 jogos simples sem sobreposição, a cobertura de quadra+/quina+ tem certificado de máximo teórico. As chances de Sena com o mesmo número de combinações distintas são iguais.
-
-Ver `docs/RELATORIO_CIENTIFICO_2_3.md` para explicação matemática e testes.
+O agendamento diário da Vercel foi preservado. Para atualizações adicionais, configure os secrets SITE_URL (URL HTTPS pública da produção, sem caminho) e CRON_SECRET (o mesmo da Vercel) em GitHub Actions. O workflow sync-sorteios.yml usa UTC. Roda em janelas de terças e quintas à noite no Brasil, domingos de manhã e no dia 1 de janeiro. A agenda em janeiro se repete anualmente, revise após o concurso 3100. Sem secrets, as execuções são ignoradas. Pode haver atraso de agendamento ou da publicação do resultado. O botão de atualizar e a consulta periódica do navegador continuam disponíveis. Use /api/sync?lottery=megasena para limitar o trabalho a uma modalidade.

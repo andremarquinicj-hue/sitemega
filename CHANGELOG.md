@@ -1,5 +1,17 @@
 # Histórico de versões — LottoMind AI
 
+## 3.3.0 — 17/12/2026
+- Desenhos de 110 e 375, limite refinado, distribuição completa e média aleatória exata.
+- Regras por formato, filtro experimental opcional, recibos balanceados e conferência de CSV.
+- Correção da janela do concurso 3100, histórico verificável, reparo por CLI e cron com busca de lacunas.
+- Laboratório cronológico com caudas por convolução e testes de dependência recalibrados.
+- As notas de versões anteriores refletem a documentação da época. Não há economia comprovada no rateio.
+
+## 3.2.0 — 15/12/2026
+- Filtro **anti-divisão** (`lib/v3/popularity.ts`): penaliza combinações com perfil popular (datas ≤ 31, sequências, progressões, colunas/linhas do volante, múltiplos de 5, último sorteio, sugestão pública). Não altera probabilidades; reduz a chance de dividir o prêmio. Ligado por padrão no Otimizador 3.0 e no bolão.
+- Motor: carteiras > 200 apostas usam 3 réplicas aleatórias e dispensam a comparação 2.3 (cabe no limite de 60 s da Vercel).
+- 3.1.1: Mês/Time não é mais gravado em jogos de outras modalidades; versão no menu.
+
 ## 3.1.0 — 29/11/2026
 - Nova página inicial: próximo concurso com contagem regressiva, último resultado com rateios, **sugestão do sistema** por concurso (1 jogo ou 10 jogos de cobertura máxima, reprodutível), dezenas em destaque (rotuladas como curiosidade) e indicador de completude do histórico.
 - Atualização rápida após o sorteio: janela de sorteio (calendário 2026: ter/qui 21h, dom 11h), consulta sem cache das fontes quando o resultado é esperado, CDN de 20 s nessa janela, verificação no navegador a cada 1 min e workflow do GitHub Actions chamando `/api/sync` a cada 10 min nas janelas de sorteio.

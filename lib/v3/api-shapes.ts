@@ -5,7 +5,7 @@ import type { EngineResult } from './engine';
 export function compactReport(r: ExactPortfolioReport) {
   return { sextets: r.sextets, bets: r.bets, cost: r.cost, distinctNumbers: r.distinctNumbers, probability: r.probability,
     favorable: r.favorable, expected: r.expected, bounds: r.bounds, certificates: r.certificates,
-    prizedBetsDistribution: r.prizedBetsDistribution.slice(0, 12), overlapHistogram: r.overlap.histogram, maxIntersection: r.overlap.maxIntersection,
+    prizedBetsDistribution: r.prizedBetsDistribution, overlapHistogram: r.overlap.histogram, maxIntersection: r.overlap.maxIntersection,
     elapsedMs: r.elapsedMs, engineVersion: r.engineVersion };
 }
 export function compactEngine(e: EngineResult) {

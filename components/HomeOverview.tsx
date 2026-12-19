@@ -98,7 +98,7 @@ export default function HomeOverview({lottery,draws,status,loading,historyStats,
     </div>}
 
     {/* 4 · Atalhos */}
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{([['science3','Otimizador 3.0','Probabilidades exatas',Atom],['lab2','Bolão da Virada','10 cotistas, R$ 1.200',Users],['generator','Gerador','Filtros e orçamento',Target],['saved','Meus jogos','Salvos e sincronizados',Save]] as const).map(([id,title,desc,Icon])=>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{([['science3','Bolão da Virada','375 jogos · R$ 2.250',Users],['lab2','Laboratório 2.0','Comparar estratégias',Atom],['generator','Gerador','Filtros e orçamento',Target],['saved','Meus jogos','Salvos e sincronizados',Save]] as const).map(([id,title,desc,Icon])=>
       <button key={id} className="glass card text-left hover:border-emerald-400/40 transition" onClick={()=>go(id)}><Icon size={18} className="text-emerald-300"/><div className="font-bold mt-2 text-sm">{title}</div><div className="muted text-[11px]">{desc}</div></button>)}</div>
 
     {/* 5 · Qualidade dos dados */}

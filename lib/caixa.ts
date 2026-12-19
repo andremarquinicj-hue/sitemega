@@ -98,14 +98,18 @@ async function getJson(url:string,fresh=false):Promise<unknown> {
 export async function fetchCaixa(lottery:LotteryKey,contest?:number,options:{fresh?:boolean}={}):Promise<Draw> {
   const fresh=options.fresh===true;
   if(contest!==undefined&&(!Number.isInteger(contest)||contest<1))throw Error('Concurso inválido');
+  const checked=(d:Draw)=>{
+    if(contest!==undefined && d.contest!==contest)throw Error('Concurso recebido difere do solicitado');
+    return d;
+  };
   const notes:string[]=[];
   try{
     const path=`${lottery}${contest!==undefined?`/${contest}`:''}`;
-    return normalize(await getJson(`${OFFICIAL_BASE.replace(/\/$/,'')}/${path}`,fresh),lottery);
+    return checked(normalize(await getJson(`${OFFICIAL_BASE.replace(/\/$/,'')}/${path}`,fresh),lottery));
   }catch(e){notes.push(`Caixa: ${e instanceof Error?e.message:String(e)}`)}
   try{
     const path=`${lottery}/${contest===undefined?'latest':contest}`;
-    return normalizeGuto(await getJson(`${FALLBACK_BASE}/${path}`,fresh),lottery);
+    return checked(normalizeGuto(await getJson(`${FALLBACK_BASE}/${path}`,fresh),lottery));
   }catch(e){notes.push(`Loterias API: ${e instanceof Error?e.message:String(e)}`)}
   if(lottery==='megasena'&&contest===undefined){
     try{return normalizeMega(await getJson(`${MEGA_BASE}/ultimo.json`,fresh));}

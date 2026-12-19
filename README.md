@@ -1,46 +1,31 @@
-# LottoMind AI
+# LottoMind AI 3.3.0
 
-Plataforma de análise científica de loterias da CAIXA (foco em Mega-Sena e Mega da Virada) em **Next.js 15 + TypeScript + Prisma/PostgreSQL (Neon) + Vercel**.
+Next.js 15, TypeScript, Prisma 6 e PostgreSQL. Revisão de 17/12/2026. Base pública 2aebb2f6cae807a839c499372058586f8c7771f8 com os 12 arquivos do pacote incremental 3.2 aplicados antes desta revisão.
 
-> A chance de Sena de N apostas distintas é sempre N / 50.063.860, e cada dezena tem 10% de chance em todo sorteio. O LottoMind não prevê números: ele organiza as apostas para **maximizar a cobertura** (chance de pelo menos uma quadra ou quina) e mostra probabilidades **exatas**. Nos testes do histórico real, nenhum modelo preditivo superou o acaso.
+Na tela inicial, abra **Bolão da Virada**. A configuração sugerida usa 15 cotas familiares de R$ 150. Use **Gerar 375 jogos simples** para criar uma carteira e **Conferir os 375 jogos** para visualizá-la. Para reproduzir, conserve a semente, a versão e a opção de filtro. Uma execução nova com semente em branco gera outra carteira. A função CSV exporta os números. Cole o CSV inteiro no simulador para conferir a união de eventos. A aplicação não registra apostas.
 
-## O que tem
-- **Início:** próximo concurso, último resultado, sugestão do concurso (1 jogo ou 10 jogos com ótimo certificado), destaques do histórico e qualidade dos dados.
-- **LottoMind 3.0:** otimizador com probabilidades exatas e certificados, simulador de cobertura de qualquer conjunto, bolão da Virada (regras 2026), auditoria e testes de aleatoriedade.
-- **Gerador, análise estatística, Monte Carlo, backtesting, conferência de prêmios.**
-- **Meus jogos** com sincronização entre aparelhos por código (sem login).
+## Cobertura
 
-## Rodar localmente
+- Com 375 jogos distintos, a Sena cobre exatamente 375 de 50.063.860 resultados, a quina ou prêmio maior cobre 121.875 e a quadra ou prêmio maior cobre 7.946.755 no desenho desta versão. Não há previsão de dezenas. Os dois primeiros números são máximos. O terceiro é um resultado alcançado, sem prova de ótimo.
+- A média exata para 375 jogos simples uniformes sem reposição é 15,06234588% de quadra+. O painel de candidatas também mostra a pequena amostra efetivamente gerada. Cada carteira é avaliada exatamente.
+- Apostas simples só admitem até 8 cotas oficiais por bolão. Para 15 cotas oficiais em todos os recibos, uma alternativa é fazer 53 apostas de 7 dezenas em seis bolões, com 10, 10, 10, 10, 10 e 3 jogos. R$ 2.226 sem tarifa e sobra de R$ 24. Confira a [tabela da CAIXA](https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx).
+- O filtro de padrões está desativado por padrão. É experimental. A interface não possui dados individuais de escolha dos apostadores. No desenho de 375 jogos, o filtro apenas troca os rótulos das dezenas em todos os jogos ao mesmo tempo, preservando a cobertura.
+- Use a área **LottoMind 3.3** para estes certificados. Os demais laboratórios e simuladores anteriores têm outros métodos e limites. Os documentos 3.0 e versões anteriores são registros históricos.
+
+## Desenvolvimento e testes
+
+Use Node.js 22 LTS ou 24 e npm. No diretório que contém package.json, execute
+
 ```bash
-npm install
-cp .env.example .env      # DATABASE_URL e CRON_SECRET (opcionais localmente)
+npm ci
 npx prisma generate
-npm run db:migrate         # se houver banco
+npm run lint
+npm test -- --maxWorkers=2
+npm run audit:375
+npm run build
 npm run dev
 ```
 
-## Testes
-```bash
-npm test                   # 130 testes (inclui força bruta sobre os 50.063.860 resultados)
-npm run lint               # tsc
-npm run build
-npm run experiments:v3 -- historico.json   # tabelas do relatório científico
-```
+Para o site e o banco, leia [ATUALIZAR_GITHUB.md](ATUALIZAR_GITHUB.md). A análise offline não exige credenciais. A referência matemática e a origem dos dados estão em [docs/REVISAO_3_3.md](docs/REVISAO_3_3.md).
 
-## Deploy (Vercel)
-Variáveis: `DATABASE_URL`, `CRON_SECRET` (≥ 16 caracteres). Rode `npm run db:migrate` contra o Neon ao atualizar (a 3.1 adiciona a tabela `SavedSync`).
-
-### Atualização rápida após o sorteio
-O plano Hobby da Vercel só permite cron **uma vez por dia** (`vercel.json`). Para o site atualizar minutos depois do sorteio:
-1. **GitHub Actions (incluído):** `.github/workflows/sync-sorteios.yml` chama `/api/sync` a cada 10 min nas janelas de sorteio. Cadastre os secrets `SITE_URL` e `CRON_SECRET` no repositório.
-2. **Ou cron-job.org (grátis, a cada 1–5 min):** URL `https://SEU-SITE/api/sync?lottery=megasena`, cabeçalho `Authorization: Bearer SEU_CRON_SECRET`, nos horários de sorteio.
-3. **Ou Vercel Pro:** cron por minuto direto no `vercel.json`.
-
-Além disso, o próprio site, quando detecta que o sorteio já ocorreu, consulta as fontes sem cache e verifica a cada 1 minuto no navegador.
-
-## Documentação
-- `docs/LOTTOMIND_3_0.md` — relatório científico, arquitetura, resultados
-- `ATUALIZAR_GITHUB.md` — branch, preview e migração
-- `CHANGELOG.md` — histórico de versões
-
-Jogue com responsabilidade: apenas maiores de 18 anos. O LottoMind não compra nem registra apostas e não tem vínculo com a CAIXA.
+Apenas para maiores de 18 anos. Gasto total e risco de perda devem ser avaliados antes de jogar.

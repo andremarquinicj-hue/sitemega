@@ -12,6 +12,7 @@ import type { Draw } from './rules';
 /** Momento (UTC) do sorteio na data AAAA-MM-DD informada. */
 export function drawMoment(dateISO: string): Date {
   const d = new Date(`${dateISO}T12:00:00-03:00`);
+  if(dateISO==='2027-01-01')return new Date('2027-01-01T11:00:00-03:00');
   const sunday = d.getUTCDay() === 0;
   return new Date(`${dateISO}T${sunday ? '11' : '21'}:00:00-03:00`);
 }
@@ -36,7 +37,7 @@ export type DrawWindow = { awaiting: boolean; nextDate: string | null; drawAt: s
 export function drawWindow(latest: Pick<Draw, 'lottery' | 'contest' | 'date' | 'nextDate'> | undefined | null, now = new Date()): DrawWindow {
   const idle = { awaiting: false, nextDate: null, drawAt: null, nextContest: null, minutesSinceDraw: null, pollMs: 20 * 60_000 };
   if (!latest?.date) return idle;
-  const nextDate = latest.nextDate && latest.nextDate > latest.date ? latest.nextDate : latest.lottery === 'megasena' ? nextMegaDate(latest.date) : null;
+  const nextDate = latest.lottery==='megasena' && latest.contest===3099 ? '2027-01-01' : latest.nextDate && latest.nextDate > latest.date ? latest.nextDate : latest.lottery === 'megasena' ? nextMegaDate(latest.date) : null;
   if (!nextDate) return idle;
   const at = drawMoment(nextDate);
   const minutes = (now.getTime() - at.getTime()) / 60_000;
