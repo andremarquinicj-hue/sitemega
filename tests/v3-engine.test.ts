@@ -101,13 +101,13 @@ describe('Avaliador exato vs força bruta (50.063.860 resultados)', () => {
 });
 
 describe('Designs e certificados de ótimo', () => {
-  it('TD(6,9) e packing de 94 blocos têm interseção par a par ≤ 1', () => {
+  it('TD(6,9) e packing de 110 blocos têm interseção par a par ≤ 1', () => {
     expect(transversalDesign69()).toHaveLength(81);
     const b = pairPacking(); expect(b).toHaveLength(PAIR_PACKING_SIZE);
     const r = P(b);
     expect(r.overlap.maxIntersection).toBe(1);
     expect(r.certificates.quadraPlusOptimal).toBe(true);
-    expect(r.favorable.quadraPlus).toBe(94 * 21790);
+    expect(r.favorable.quadraPlus).toBe(110 * 21790);
     expect(r.probability.twoOrMorePrizes).toBe(0);
   });
   it('10 apostas sem nenhuma dezena repetida: ótimo certificado (sem falsa melhoria)', () => {
@@ -118,7 +118,7 @@ describe('Designs e certificados de ótimo', () => {
     const e = runEngine({ count: 10, objective: 'quadra', seed: 1, randomSeeds: 2 });
     expect(e.selected.report.favorable.quadraPlus).toBe(r.favorable.quadraPlus); // ninguém supera o disjunto
   });
-  it.each([1, 5, 8, 10, 20, 50, 94])('%i apostas: otimizador atinge o limite de Boole (quadra+ e quina+)', n => {
+  it.each([1, 5, 8, 10, 20, 50, 94, 110])('%i apostas: otimizador atinge o limite de Boole (quadra+ e quina+)', n => {
     const o = optimizePortfolioV3({ count: n, objective: 'quadra', seed: 123 });
     const r = P(o.bets);
     expect(o.trace.energyZero).toBe(true);
